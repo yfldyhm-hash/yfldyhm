@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>股票计算器</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: #f4f5f7;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .phone {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 16px 8px;
+  }
+  .header .title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1c1c1e;
+  }
+  .header .icon-btn {
+    width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    color: #6b6b70;
+    font-size: 20px;
+  }
+  .content { padding: 4px 16px 16px; flex: 1; }
+  .section-title {
+    display: flex; align-items: center; gap: 8px;
+    margin: 18px 0 10px;
+    font-size: 16px; font-weight: 600; color: #1c1c1e;
+  }
+  .section-title .bar { width: 4px; height: 16px; border-radius: 2px; background: #5b5cf0; }
+  .section-title.green .bar { background: #2fb974; }
+  .smart-btn {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 4px;
+    font-size: 13px; color: #5b5cf0;
+    background: #f0f0fd; border-radius: 16px; padding: 6px 12px;
+    border: none;
+  }
+  .price-row {
+    display: flex;
+    border: 1px solid #e5e5ea;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .price-field {
+    flex: 1;
+    padding: 14px 12px;
+    cursor: pointer;
+    border-right: 1px solid #e5e5ea;
+    min-width: 0;
+  }
+  .price-field:last-child { border-right: none; }
+  .price-field .label { font-size: 13px; color: #8a8a8e; margin-bottom: 8px; white-space: nowrap; }
+  .price-field .value { font-size: 20px; font-weight: 600; color: #1c1c1e; }
+  .price-field .value.dash { color: #c7c7cc; font-weight: 400; }
+  .price-field.active {
+    background: #f4f4ff;
+    border: 1.5px solid #5b5cf0;
+    margin: -1px;
+    border-radius: 14px;
+  }
+  .price-field.active .label { color: #5b5cf0; }
+  .caret {
+    display: inline-block;
+    width: 2px; height: 20px;
+    background: #5b5cf0;
+    margin-left: 2px;
+    vertical-align: -4px;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .result-card {
+    border: 1px solid #e5e5ea;
+    border-radius: 14px;
+    display: flex;
+    margin-bottom: 12px;
+  }
+  .result-cell {
+    flex: 1;
+    padding: 14px 14px;
+    border-right: 1px solid #e5e5ea;
+  }
+  .result-cell:last-child { border-right: none; }
+  .result-cell .label { font-size: 13px; color: #8a8a8e; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+  .result-cell .pct-badge {
+    background: #f1f1f4; color: #8a8a8e; font-size: 11px;
+    border-radius: 8px; padding: 1px 5px;
+  }
+  .result-cell .value { font-size: 19px; font-weight: 600; color: #c7c7cc; }
+  .result-cell .value.up { color: #e0473b; }
+  .result-cell .value.down { color: #2fb974; }
+  .result-cell .value.set { color: #1c1c1e; }
+  .result-cell { cursor: pointer; transition: background .15s; }
+  .result-cell:hover { background: #fafafc; }
+  .result-cell.active { background: #f4f4ff; box-shadow: inset 0 0 0 1.5px #5b5cf0; border-radius: 10px; }
+  .result-cell.active .label { color: #5b5cf0; }
+
+  .collapse-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0;
+    font-size: 16px; font-weight: 600; color: #1c1c1e;
+  }
+  .collapse-row .left { display: flex; align-items: center; gap: 8px; }
+  .collapse-row .bar { width: 4px; height: 16px; border-radius: 2px; background: #5b5cf0; }
+  .collapse-row .chev { color: #c7c7cc; transition: transform .2s; }
+  .collapse-row .chev.open { transform: rotate(180deg); }
+  .principal-box { padding-bottom: 8px; display: none; }
+  .principal-box.open { display: block; }
+  .principal-box .row { display:flex; justify-content:space-between; font-size:14px; padding:8px 0; color:#5f5f63; border-bottom: 1px solid #f0f0f2; }
+  .principal-box .row span.v { color:#1c1c1e; font-weight:600; }
+
+  .spacer { flex: 1; min-height: 12px; }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .key {
+    background: #f1f1f4;
+    border: none;
+    border-radius: 12px;
+    height: 54px;
+    font-size: 22px;
+    font-weight: 500;
+    color: #1c1c1e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .key:active { background: #e4e4e8; }
+  .key.func { background: #e7e7ee; color: #4b4b4f; font-size: 18px; }
+  .key.confirm { background: #5b5cf0; color: #fff; }
+  .key.confirm:active { background: #4747d1; }
+
+  .tabbar {
+    display: flex;
+    border-top: 1px solid #eee;
+    padding: 8px 4px 14px;
+  }
+  .tab {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 11px; color: #9a9a9e;
+    padding: 4px 0;
+  }
+  .tab.active { color: #5b5cf0; }
+  .tab .ic { font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="header">
+    <div class="title">股票计算器</div>
+    <div class="icon-btn" title="重置">&#8635;</div>
+  </div>
+
+  <div class="content">
+    <div class="section-title">
+      <span class="bar"></span>买卖价格
+    </div>
+    <div class="price-row">
+      <div class="price-field active" data-field="buy">
+        <div class="label">买入价格</div>
+        <div class="value" id="val-buy">0<span class="caret"></span></div>
+      </div>
+      <div class="price-field" data-field="sell">
+        <div class="label">卖出价格</div>
+        <div class="value dash" id="val-sell">—</div>
+      </div>
+      <div class="price-field" data-field="qty">
+        <div class="label">买卖数量</div>
+        <div class="value dash" id="val-qty">—</div>
+      </div>
+    </div>
+
+    <div class="section-title green">
+      <span class="bar"></span>计算结果
+      <button class="smart-btn">&#10024; 智能模式</button>
+    </div>
+
+    <div class="result-card">
+      <div class="result-cell">
+        <div class="label">涨跌</div>
+        <div class="value" id="res-change">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="label">涨跌幅 <span class="pct-badge">%</span></div>
+        <div class="value" id="res-pct">—</div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-cell">
+        <div class="label">盈亏金额</div>
+        <div class="value" id="res-pnl">—</div>
+      </div>
+      <div class="result-cell">
+        <div class="label">成本</div>
+        <div class="value" id="res-cost">—</div>
+      </div>
+    </div>
+
+    <div class="collapse-row" id="principal-toggle">
+      <div class="left"><span class="bar"></span>本金计算</div>
+      <span class="chev" id="principal-chev">&#9660;</span>
+    </div>
+    <div class="principal-box" id="principal-box">
+      <div class="row">买入所需本金 <span class="v" id="pri-buy">—</span></div>
+      <div class="row">卖出所得金额 <span class="v" id="pri-sell">—</span></div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="keypad" id="keypad">
+    <button class="key" data-k="1">1</button>
+    <button class="key" data-k="2">2</button>
+    <button class="key" data-k="3">3</button>
+    <button class="key func" data-k="back">&#9003;</button>
+
+    <button class="key" data-k="4">4</button>
+    <button class="key" data-k="5">5</button>
+    <button class="key" data-k="6">6</button>
+    <button class="key func" data-k="clear">C</button>
+
+    <button class="key" data-k="7">7</button>
+    <button class="key" data-k="8">8</button>
+    <button class="key" data-k="9">9</button>
+    <button class="key func" data-k="sign">+/-</button>
+
+    <button class="key" data-k="0">0</button>
+    <button class="key" data-k=".">.</button>
+    <button class="key confirm" data-k="next">&#8594;</button>
+    <button class="key func" data-k="reset">&#8635;</button>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab active"><span class="ic">&#128176;</span>基本计算</div>
+    <div class="tab"><span class="ic">&#128200;</span>杠杆计算</div>
+    <div class="tab"><span class="ic">&#8645;</span>涨跌停</div>
+    <div class="tab"><span class="ic">&#128230;</span>仓位计算</div>
+    <div class="tab"><span class="ic">&#128100;</span>我的</div>
+  </div>
+</div>
+
+<script>
+const state = { buy: '0', sell: '', qty: '', pct: '', change: '' };
+let activeField = 'buy';
+let lastPriceField = 'buy';
+let pair = null; // { anchor: 'buy'|'sell', delta: 'change'|'pct' }
+const order = ['buy', 'sell', 'qty'];
+
+const els = {
+  buy: document.getElementById('val-buy'),
+  sell: document.getElementById('val-sell'),
+  qty: document.getElementById('val-qty'),
+};
+const fieldBoxes = {
+  buy: document.querySelector('[data-field="buy"]'),
+  sell: document.querySelector('[data-field="sell"]'),
+  qty: document.querySelector('[data-field="qty"]'),
+};
+const changeEl = document.getElementById('res-change');
+const pctEl = document.getElementById('res-pct');
+const changeCell = changeEl.closest('.result-cell');
+const pctCell = pctEl.closest('.result-cell');
+const pnlEl = document.getElementById('res-pnl');
+const costEl = document.getElementById('res-cost');
+const priBuy = document.getElementById('pri-buy');
+const priSell = document.getElementById('pri-sell');
+
+function fmt(n, digits) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function toRawString(n) {
+  if (!isFinite(n)) return '';
+  return (Math.round(n * 1e6) / 1e6).toString();
+}
+
+function renderPriceField(f) {
+  const raw = state[f];
+  const el = els[f];
+  const box = fieldBoxes[f];
+  const isTyping = activeField === f;
+  const isAnchor = pair && pair.anchor === f;
+  box.classList.toggle('active', isTyping || isAnchor);
+
+  if (raw === '' && !isTyping) {
+    el.className = 'value dash';
+    el.innerHTML = '—';
+    return;
+  }
+  const display = raw === '' ? '0' : raw;
+  el.className = 'value';
+  el.innerHTML = display + (isTyping ? '<span class="caret"></span>' : '');
+}
+
+function renderDeltaCell(key) {
+  const cell = key === 'change' ? changeCell : pctCell;
+  const el = key === 'change' ? changeEl : pctEl;
+  const isTyping = pair && pair.delta === key;
+  cell.classList.toggle('active', isTyping);
+
+  if (isTyping) {
+    const raw = state[key];
+    const display = raw === '' ? '0' : raw;
+    el.className = 'value set';
+    el.innerHTML = display + (key === 'pct' ? '%' : '') + '<span class="caret"></span>';
+    return;
+  }
+
+  const buy = parseFloat(state.buy);
+  const sell = parseFloat(state.sell);
+  if (isNaN(buy) || buy === 0 || isNaN(sell)) {
+    el.className = 'value';
+    el.textContent = '—';
+    return;
+  }
+  const change = sell - buy;
+  if (key === 'change') {
+    el.textContent = (change >= 0 ? '+' : '') + fmt(change, 3);
+  } else {
+    const pct = (change / buy) * 100;
+    el.textContent = (pct >= 0 ? '+' : '') + fmt(pct, 2) + '%';
+  }
+  el.className = 'value ' + (change > 0 ? 'up' : change < 0 ? 'down' : 'set');
+}
+
+function updatePnlCost() {
+  const buy = parseFloat(state.buy);
+  const sell = parseFloat(state.sell);
+  const qty = parseFloat(state.qty);
+
+  pnlEl.textContent = '—'; pnlEl.className = 'value';
+  costEl.textContent = '—'; costEl.className = 'value';
+  priBuy.textContent = '—';
+  priSell.textContent = '—';
+
+  if (!isNaN(buy) && !isNaN(qty)) {
+    const cost = buy * qty;
+    costEl.textContent = fmt(cost, 2);
+    costEl.classList.add('set');
+    priBuy.textContent = fmt(cost, 2);
+  }
+  if (!isNaN(buy) && !isNaN(sell) && !isNaN(qty)) {
+    const pnl = (sell - buy) * qty;
+    pnlEl.textContent = (pnl >= 0 ? '+' : '') + fmt(pnl, 2);
+    pnlEl.classList.add(pnl > 0 ? 'up' : pnl < 0 ? 'down' : 'set');
+    priSell.textContent = fmt(sell * qty, 2);
+  }
+}
+
+function renderAll() {
+  order.forEach(renderPriceField);
+  renderDeltaCell('change');
+  renderDeltaCell('pct');
+  updatePnlCost();
+}
+
+function resolvePair() {
+  if (!pair) return;
+  const deltaVal = parseFloat(state[pair.delta]);
+  const anchorVal = parseFloat(state[pair.anchor]);
+  if (isNaN(deltaVal) || isNaN(anchorVal)) return;
+
+  if (pair.delta === 'pct') {
+    const factor = 1 + deltaVal / 100;
+    if (pair.anchor === 'buy') {
+      state.sell = toRawString(anchorVal * factor);
+    } else if (factor !== 0) {
+      state.buy = toRawString(anchorVal / factor);
+    }
+  } else {
+    if (pair.anchor === 'buy') {
+      state.sell = toRawString(anchorVal + deltaVal);
+    } else {
+      state.buy = toRawString(anchorVal - deltaVal);
+    }
+  }
+}
+
+function selectPriceField(f) {
+  pair = null;
+  activeField = f;
+  lastPriceField = f;
+  renderAll();
+}
+
+function selectDeltaField(key) {
+  if (pair && pair.delta === key) {
+    activeField = pair.anchor;
+    pair = null;
+    renderAll();
+    return;
+  }
+  const anchor = (activeField === 'buy' || activeField === 'sell')
+    ? activeField
+    : (pair ? pair.anchor : lastPriceField);
+
+  const buy = parseFloat(state.buy);
+  const sell = parseFloat(state.sell);
+  let currentVal = NaN;
+  if (!isNaN(buy) && buy !== 0 && !isNaN(sell)) {
+    const change = sell - buy;
+    currentVal = key === 'change' ? change : (change / buy) * 100;
+  }
+  state[key] = isNaN(currentVal) ? '' : toRawString(Math.round(currentVal * 100) / 100);
+
+  pair = { anchor, delta: key };
+  activeField = key;
+  lastPriceField = anchor;
+  renderAll();
+}
+
+order.forEach(f => {
+  fieldBoxes[f].addEventListener('click', () => selectPriceField(f));
+});
+changeCell.addEventListener('click', () => selectDeltaField('change'));
+pctCell.addEventListener('click', () => selectDeltaField('pct'));
+
+document.getElementById('keypad').addEventListener('click', (e) => {
+  const btn = e.target.closest('.key');
+  if (!btn) return;
+  const k = btn.dataset.k;
+  let v = state[activeField];
+
+  if (k >= '0' && k <= '9') {
+    if (v === '0') v = k;
+    else v = v + k;
+  } else if (k === '.') {
+    if (!v.includes('.')) v = (v === '' ? '0' : v) + '.';
+  } else if (k === 'back') {
+    v = v.slice(0, -1);
+  } else if (k === 'clear') {
+    v = '';
+  } else if (k === 'sign') {
+    if (v.startsWith('-')) v = v.slice(1);
+    else if (v !== '') v = '-' + v;
+  } else if (k === 'next') {
+    const anchor = pair ? pair.anchor : activeField;
+    pair = null;
+    const idx = order.indexOf(anchor);
+    activeField = order[(idx + 1) % order.length];
+    renderAll();
+    return;
+  } else if (k === 'reset') {
+    state.buy = '0'; state.sell = ''; state.qty = ''; state.pct = ''; state.change = '';
+    activeField = 'buy';
+    lastPriceField = 'buy';
+    pair = null;
+    renderAll();
+    return;
+  }
+
+  state[activeField] = v;
+  if (pair) resolvePair();
+  renderAll();
+});
+
+document.querySelector('.icon-btn').addEventListener('click', () => {
+  state.buy = '0'; state.sell = ''; state.qty = ''; state.pct = ''; state.change = '';
+  activeField = 'buy';
+  lastPriceField = 'buy';
+  pair = null;
+  renderAll();
+});
+
+document.getElementById('principal-toggle').addEventListener('click', () => {
+  const box = document.getElementById('principal-box');
+  const chev = document.getElementById('principal-chev');
+  box.classList.toggle('open');
+  chev.classList.toggle('open');
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key >= '0' && e.key <= '9') {
+    document.querySelector(`[data-k="${e.key}"]`)?.click();
+  } else if (e.key === '.') {
+    document.querySelector('[data-k="."]')?.click();
+  } else if (e.key === 'Backspace') {
+    document.querySelector('[data-k="back"]')?.click();
+  } else if (e.key === 'Delete' || e.key === 'Escape') {
+    document.querySelector('[data-k="clear"]')?.click();
+  } else if (e.key === '-') {
+    document.querySelector('[data-k="sign"]')?.click();
+  } else if (e.key === 'Tab' || e.key === 'Enter') {
+    e.preventDefault();
+    document.querySelector('[data-k="next"]')?.click();
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>

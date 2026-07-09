@@ -1,0 +1,15 @@
+{
+  "name": "stock-calculator-app",
+  "version": "1.0.0",
+  "description": "股票计算器 Android App",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.4.1",
+    "@capacitor/core": "^8.4.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.4.1"
+  }
+}
